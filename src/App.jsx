@@ -399,6 +399,7 @@ const Dashboard = ({ user, tickets, roomBookings, carBookings, foodOrders }) => 
   const pendingTickets = uniqueTickets.filter(t => t.status === 'pending').length;
   const inProgressTickets = uniqueTickets.filter(t => t.status === 'in_progress').length;
   const pendingRooms = roomBookings.filter(r => r.status === 'pending').length;
+  const pendingCars = carBookings.filter(c => c.status === 'pending').length;
   const pendingFoodOrders = foodOrders.filter(f => f.status === 'pending').length;
 
   return (
@@ -408,29 +409,31 @@ const Dashboard = ({ user, tickets, roomBookings, carBookings, foodOrders }) => 
         <p className="text-slate-500 mt-2 font-medium text-lg">ยินดีต้อนรับ, {user.name}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        <StatCard title="แจ้งซ่อมรอรับงาน" value={pendingTickets} icon={<AlertCircle size={28} />} color="from-rose-500 to-pink-500 text-white shadow-rose-200" />
-        <StatCard title="แจ้งซ่อมกำลังดำเนินการ" value={inProgressTickets} icon={<Wrench size={28} />} color="from-amber-400 to-orange-500 text-white shadow-orange-200" />
-        <StatCard title="รออนุมัติจองห้อง" value={pendingRooms} icon={<CalendarDays size={28} />} color="from-indigo-500 to-blue-500 text-white shadow-indigo-200" />
-        <StatCard title="ออเดอร์อาหารใหม่" value={pendingFoodOrders} icon={<Utensils size={28} />} color="from-emerald-400 to-teal-500 text-white shadow-teal-200" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+        <StatCard title="แจ้งซ่อมรอรับงาน" value={pendingTickets} icon={<AlertCircle size={26} />} color="from-rose-500 to-pink-500 text-white shadow-rose-200" />
+        <StatCard title="แจ้งซ่อมดำเนินการ" value={inProgressTickets} icon={<Wrench size={26} />} color="from-amber-400 to-orange-500 text-white shadow-orange-200" />
+        <StatCard title="รออนุมัติจองห้อง" value={pendingRooms} icon={<CalendarDays size={26} />} color="from-indigo-500 to-blue-500 text-white shadow-indigo-200" />
+        <StatCard title="รออนุมัติจองรถ" value={pendingCars} icon={<Car size={26} />} color="from-teal-500 to-cyan-500 text-white shadow-teal-200" />
+        <StatCard title="ออเดอร์อาหารใหม่" value={pendingFoodOrders} icon={<Utensils size={26} />} color="from-emerald-400 to-teal-500 text-white shadow-emerald-200" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        {/* 1. รายการแจ้งซ่อมล่าสุด */}
         <div className="bg-white/90 backdrop-blur-xl p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-indigo-50 rounded-xl text-indigo-500"><Wrench size={24}/></div>
+            <div className="p-2 bg-rose-50 rounded-xl text-rose-500"><Wrench size={24}/></div>
             <h3 className="text-xl font-bold text-slate-800">รายการแจ้งซ่อมล่าสุด</h3>
           </div>
           <div className="space-y-4">
             {uniqueTickets.slice(0, 5).map((t, index) => (
               <div key={t.id} className="flex justify-between items-center p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl border border-transparent hover:border-slate-100 transition-all duration-300 group">
-                <div className="flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 font-black flex items-center justify-center text-sm shrink-0">
+                <div className="flex items-center gap-4 min-w-0 pr-3">
+                  <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 font-black flex items-center justify-center text-sm shrink-0">
                     {index + 1}
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">{t.title}</p>
-                    <p className="text-sm font-medium text-slate-500 mt-1">{t.location} <span className="mx-2 text-slate-300">•</span> {t.category}</p>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 group-hover:text-rose-600 transition-colors truncate">{t.title}</p>
+                    <p className="text-sm font-medium text-slate-500 mt-1 truncate">{t.location} <span className="mx-1.5 text-slate-300">•</span> {t.category}</p>
                   </div>
                 </div>
                 <StatusBadge status={t.status} type="ticket" />
@@ -440,6 +443,61 @@ const Dashboard = ({ user, tickets, roomBookings, carBookings, foodOrders }) => 
           </div>
         </div>
 
+        {/* 2. รายการจองห้องประชุมล่าสุด */}
+        <div className="bg-white/90 backdrop-blur-xl p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-indigo-50 rounded-xl text-indigo-500"><CalendarDays size={24}/></div>
+            <h3 className="text-xl font-bold text-slate-800">รายการจองห้องประชุมล่าสุด</h3>
+          </div>
+          <div className="space-y-4">
+            {roomBookings.slice(0, 5).map((b, index) => (
+              <div key={b.id} className="flex justify-between items-center p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl border border-transparent hover:border-slate-100 transition-all duration-300 group">
+                <div className="flex items-center gap-4 min-w-0 pr-3">
+                  <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 font-black flex items-center justify-center text-sm shrink-0">
+                    {index + 1}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">{b.title}</p>
+                    <p className="text-sm font-medium text-slate-500 mt-1 truncate">
+                      โดย {b.requesterName} <span className="mx-1.5 text-slate-300">•</span> {new Date(b.startTime).toLocaleDateString('th-TH')}
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge status={b.status} type="booking" />
+              </div>
+            ))}
+            {roomBookings.length === 0 && <p className="text-slate-500 text-center py-6 font-medium">ยังไม่มีรายการจองห้องประชุม</p>}
+          </div>
+        </div>
+
+        {/* 3. รายการขอใช้รถโรงเรียนล่าสุด */}
+        <div className="bg-white/90 backdrop-blur-xl p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-teal-50 rounded-xl text-teal-600"><Car size={24}/></div>
+            <h3 className="text-xl font-bold text-slate-800">รายการขอใช้รถโรงเรียนล่าสุด</h3>
+          </div>
+          <div className="space-y-4">
+            {carBookings.slice(0, 5).map((b, index) => (
+              <div key={b.id} className="flex justify-between items-center p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl border border-transparent hover:border-slate-100 transition-all duration-300 group">
+                <div className="flex items-center gap-4 min-w-0 pr-3">
+                  <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 font-black flex items-center justify-center text-sm shrink-0">
+                    {index + 1}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 group-hover:text-teal-600 transition-colors truncate">{b.title}</p>
+                    <p className="text-sm font-medium text-slate-500 mt-1 truncate">
+                      ไป: {b.destination} <span className="mx-1.5 text-slate-300">•</span> {new Date(b.startTime).toLocaleDateString('th-TH')}
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge status={b.status} type="booking" />
+              </div>
+            ))}
+            {carBookings.length === 0 && <p className="text-slate-500 text-center py-6 font-medium">ยังไม่มีรายการขอใช้รถโรงเรียน</p>}
+          </div>
+        </div>
+
+        {/* 4. ออเดอร์สั่งอาหารล่าสุด */}
         <div className="bg-white/90 backdrop-blur-xl p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-emerald-50 rounded-xl text-emerald-500"><Utensils size={24}/></div>
@@ -448,13 +506,13 @@ const Dashboard = ({ user, tickets, roomBookings, carBookings, foodOrders }) => 
           <div className="space-y-4">
             {foodOrders.slice(0, 5).map((b, index) => (
               <div key={b.id} className="flex justify-between items-center p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl border border-transparent hover:border-slate-100 transition-all duration-300 group">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 min-w-0 pr-3">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 font-black flex items-center justify-center text-sm shrink-0">
                     {index + 1}
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">ออเดอร์ของ {b.requesterName}</p>
-                    <p className="text-sm font-medium text-slate-500 mt-1">ราคา {b.totalPrice} บาท <span className="mx-2 text-slate-300">•</span> {new Date(b.createdAt).toLocaleTimeString('th-TH')}</p>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 group-hover:text-emerald-600 transition-colors truncate">ออเดอร์ของ {b.requesterName}</p>
+                    <p className="text-sm font-medium text-slate-500 mt-1 truncate">ราคา {b.totalPrice} บาท <span className="mx-1.5 text-slate-300">•</span> {new Date(b.createdAt).toLocaleTimeString('th-TH')}</p>
                   </div>
                 </div>
                 <StatusBadge status={b.status} type="order" />
@@ -860,13 +918,15 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
   const [filterRoom, setFilterRoom] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDate, setFilterDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showOnlyMine, setShowOnlyMine] = useState(false);
   const [sortOrder, setSortOrder] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
   const canManageRooms = user.role === 'admin' && (user.permissions?.includes('all') || user.permissions?.includes('rooms'));
 
-  useEffect(() => { setCurrentPage(1); }, [filterRoom, filterStatus, filterDate, sortOrder]);
+  useEffect(() => { setCurrentPage(1); }, [filterRoom, filterStatus, filterDate, searchQuery, showOnlyMine, sortOrder]);
 
   const handleCancelBooking = (id) => {
     setRoomBookings(roomBookings.map(b => b.id === id ? { ...b, status: 'cancelled' } : b));
@@ -1198,7 +1258,16 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
             const matchDate = !filterDate || new Date(b.startTime).toLocaleDateString('en-CA') === filterDate;
             const matchStatus = filterStatus === 'all' || b.status === filterStatus;
             const matchRoom = filterRoom === 'all' || b.roomId === filterRoom;
-            return matchDate && matchStatus && matchRoom;
+            const q = searchQuery.trim().toLowerCase();
+            const matchSearch = !q || 
+              (b.title && b.title.toLowerCase().includes(q)) ||
+              (b.requesterName && b.requesterName.toLowerCase().includes(q)) ||
+              (b.requesterPhone && String(b.requesterPhone).includes(q));
+            const matchMine = !showOnlyMine || (
+              b.createdBy === user.id || 
+              (b.requesterName && user.name && b.requesterName.toLowerCase().includes(user.name.toLowerCase()))
+            );
+            return matchDate && matchStatus && matchRoom && matchSearch && matchMine;
           })
           .sort((a, b) => {
             const timeA = new Date(a.startTime).getTime();
@@ -1212,11 +1281,34 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
         return (
         <div className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white overflow-hidden flex flex-col animate-in fade-in duration-300">
           <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col gap-4">
-            <div className="flex items-center gap-3">
-               <Filter size={20} className="text-slate-400" />
-               <span className="font-bold text-slate-700">ตัวกรองข้อมูลห้องประชุม:</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+               <div className="flex items-center gap-3">
+                 <Filter size={20} className="text-slate-400" />
+                 <span className="font-bold text-slate-700">ตัวกรองข้อมูลห้องประชุม:</span>
+               </div>
+               <div className="flex items-center bg-slate-200/70 p-1 rounded-xl w-max">
+                 <button 
+                   onClick={() => setShowOnlyMine(false)} 
+                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${!showOnlyMine ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                 >
+                   รายการทั้งหมด
+                 </button>
+                 <button 
+                   onClick={() => setShowOnlyMine(true)} 
+                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${showOnlyMine ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                 >
+                   เฉพาะของฉัน
+                 </button>
+               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+               <input 
+                 type="text" 
+                 value={searchQuery} 
+                 onChange={e => setSearchQuery(e.target.value)} 
+                 placeholder="ค้นหาชื่อเรื่อง, ผู้จอง, เบอร์โทร..."
+                 className="p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium text-sm text-slate-700"
+               />
                <select 
                  value={filterRoom} 
                  onChange={e => { setFilterRoom(e.target.value); setCurrentPage(1); }} 
@@ -1250,9 +1342,9 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
                  {sortOrder === 'desc' ? 'ใหม่ไปเก่า' : 'เก่าไปใหม่'}
                </button>
             </div>
-            {(filterDate || filterRoom !== 'all' || filterStatus !== 'all' || sortOrder !== 'desc') && (
+            {(filterDate || filterRoom !== 'all' || filterStatus !== 'all' || searchQuery || showOnlyMine || sortOrder !== 'desc') && (
                <div className="flex justify-end">
-                 <button onClick={() => { setFilterDate(''); setFilterRoom('all'); setFilterStatus('all'); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
+                 <button onClick={() => { setFilterDate(''); setFilterRoom('all'); setFilterStatus('all'); setSearchQuery(''); setShowOnlyMine(false); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
                </div>
             )}
           </div>
@@ -1378,11 +1470,13 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
   const [filterCar, setFilterCar] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDate, setFilterDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showOnlyMine, setShowOnlyMine] = useState(false);
   const [sortOrder, setSortOrder] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => { setCurrentPage(1); }, [filterCar, filterStatus, filterDate, sortOrder]);
+  useEffect(() => { setCurrentPage(1); }, [filterCar, filterStatus, filterDate, searchQuery, showOnlyMine, sortOrder]);
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -1651,7 +1745,17 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
           const matchDate = !filterDate || new Date(b.startTime).toLocaleDateString('en-CA') === filterDate;
           const matchStatus = filterStatus === 'all' || b.status === filterStatus;
           const matchCar = filterCar === 'all' || b.carId === filterCar;
-          return matchDate && matchStatus && matchCar;
+          const q = searchQuery.trim().toLowerCase();
+          const matchSearch = !q || 
+            (b.title && b.title.toLowerCase().includes(q)) ||
+            (b.destination && b.destination.toLowerCase().includes(q)) ||
+            (b.requesterName && b.requesterName.toLowerCase().includes(q)) ||
+            (b.requesterPhone && String(b.requesterPhone).includes(q));
+          const matchMine = !showOnlyMine || (
+            b.createdBy === user.id || 
+            (b.requesterName && user.name && b.requesterName.toLowerCase().includes(user.name.toLowerCase()))
+          );
+          return matchDate && matchStatus && matchCar && matchSearch && matchMine;
         }).sort((a, b) => {
           const timeA = new Date(a.startTime).getTime();
           const timeB = new Date(b.startTime).getTime();
@@ -1670,11 +1774,34 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
           )}
           <div className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white overflow-hidden flex flex-col">
             <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                 <Filter size={20} className="text-slate-400" />
-                 <span className="font-bold text-slate-700">ตัวกรองข้อมูล:</span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                 <div className="flex items-center gap-3">
+                   <Filter size={20} className="text-slate-400" />
+                   <span className="font-bold text-slate-700">ตัวกรองข้อมูลรถโรงเรียน:</span>
+                 </div>
+                 <div className="flex items-center bg-slate-200/70 p-1 rounded-xl w-max">
+                   <button 
+                     onClick={() => setShowOnlyMine(false)} 
+                     className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${!showOnlyMine ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                   >
+                     รายการทั้งหมด
+                   </button>
+                   <button 
+                     onClick={() => setShowOnlyMine(true)} 
+                     className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${showOnlyMine ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                   >
+                     เฉพาะของฉัน
+                   </button>
+                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                 <input 
+                   type="text" 
+                   value={searchQuery} 
+                   onChange={e => setSearchQuery(e.target.value)} 
+                   placeholder="ค้นหาเรื่อง, สถานที่, ผู้จอง, เบอร์โทร..."
+                   className="p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-teal-500 font-medium text-sm text-slate-700"
+                 />
                  <select 
                    value={filterCar} 
                    onChange={e => { setFilterCar(e.target.value); setCurrentPage(1); }} 
@@ -1708,9 +1835,9 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
                    {sortOrder === 'desc' ? 'ใหม่ไปเก่า' : 'เก่าไปใหม่'}
                  </button>
               </div>
-              {(filterDate || filterCar !== 'all' || filterStatus !== 'all' || sortOrder !== 'desc') && (
+              {(filterDate || filterCar !== 'all' || filterStatus !== 'all' || searchQuery || showOnlyMine || sortOrder !== 'desc') && (
                  <div className="flex justify-end">
-                   <button onClick={() => { setFilterDate(''); setFilterCar('all'); setFilterStatus('all'); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
+                   <button onClick={() => { setFilterDate(''); setFilterCar('all'); setFilterStatus('all'); setSearchQuery(''); setShowOnlyMine(false); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
                  </div>
               )}
             </div>
@@ -1793,12 +1920,12 @@ const FoodOrdering = ({ user, foods, foodCategories, foodOrders, setFoodOrders }
   
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDate, setFilterDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => { setCurrentPage(1); }, [filterStatus, filterDate, sortOrder]);
-
+  useEffect(() => { setCurrentPage(1); }, [filterStatus, filterDate, searchQuery, sortOrder]);
   const totalCartItems = Object.values(cart).reduce((sum, item) => sum + item.qty, 0);
 
   const updateCart = (foodId, delta, noteStr) => {
@@ -2065,7 +2192,12 @@ const FoodOrdering = ({ user, foods, foodCategories, foodOrders, setFoodOrders }
           const matchDate = !filterDate || targetDate === filterDate;
           const matchStatus = filterStatus === 'all' || b.status === filterStatus;
           const isOwnerOrAdmin = user.role === 'admin' || b.createdBy === user.id || b.createdBy === 'guest';
-          return matchDate && matchStatus && isOwnerOrAdmin;
+          const q = searchQuery.trim().toLowerCase();
+          const matchSearch = !q ||
+            (b.requesterName && b.requesterName.toLowerCase().includes(q)) ||
+            (b.location && b.location.toLowerCase().includes(q)) ||
+            (b.requesterPhone && String(b.requesterPhone).includes(q));
+          return matchDate && matchStatus && isOwnerOrAdmin && matchSearch;
         }).sort((a, b) => {
           const timeA = new Date(a.deliveryTime || a.createdAt).getTime();
           const timeB = new Date(b.deliveryTime || b.createdAt).getTime();
@@ -2082,7 +2214,14 @@ const FoodOrdering = ({ user, foods, foodCategories, foodOrders, setFoodOrders }
                <Filter size={20} className="text-slate-400" />
                <span className="font-bold text-slate-700">ตัวกรองออเดอร์:</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+               <input 
+                 type="text" 
+                 value={searchQuery} 
+                 onChange={e => setSearchQuery(e.target.value)} 
+                 placeholder="ค้นหาชื่อผู้สั่ง, สถานที่, เบอร์โทร..."
+                 className="p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-amber-500 font-medium text-sm text-slate-700"
+               />
                <select 
                  value={filterStatus} 
                  onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }} 
@@ -2107,9 +2246,9 @@ const FoodOrdering = ({ user, foods, foodCategories, foodOrders, setFoodOrders }
                  {sortOrder === 'desc' ? 'ใหม่ไปเก่า' : 'เก่าไปใหม่'}
                </button>
             </div>
-            {(filterDate || filterStatus !== 'all' || sortOrder !== 'desc') && (
+            {(filterDate || filterStatus !== 'all' || searchQuery || sortOrder !== 'desc') && (
                <div className="flex justify-end">
-                 <button onClick={() => { setFilterDate(''); setFilterStatus('all'); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
+                 <button onClick={() => { setFilterDate(''); setFilterStatus('all'); setSearchQuery(''); setSortOrder('desc'); setCurrentPage(1); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">ล้างค่าตัวกรอง</button>
                </div>
             )}
           </div>
@@ -2206,9 +2345,7 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
     }
   }, [allowedTabs, tab]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [tab, filterStatus, filterDate, sortOrder]);
+  useEffect(() => { setCurrentPage(1); }, [tab, filterStatus, filterDate, sortOrder]);
 
   const updateStatus = (list, setList, id, newStatus, rejectReason = undefined) => {
     setList(list.map(item => item.id === id ? { ...item, status: newStatus, ...(rejectReason !== undefined ? { rejectReason } : {}) } : item));
