@@ -1137,6 +1137,12 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
                       <div className="flex justify-between"><span className="text-slate-500">เวลาเสร็จสิ้น:</span> <span className="font-bold text-slate-800">{new Date(selectedBooking.endTime).toLocaleString('th-TH')}</span></div>
                     </div>
                   </div>
+                  {selectedBooking.rejectReason && (selectedBooking.status === 'rejected' || selectedBooking.status === 'cancelled') && (
+                    <div className="bg-rose-50 p-5 rounded-3xl border border-rose-100">
+                      <h4 className="text-xs font-bold text-rose-500 uppercase tracking-widest mb-2">หมายเหตุ / เหตุผลจากผู้ดูแลระบบ</h4>
+                      <p className="text-rose-700 font-medium text-sm whitespace-pre-line">{selectedBooking.rejectReason}</p>
+                    </div>
+                  )}
                 </div>
                 
                 <div className="space-y-6">
@@ -1293,7 +1299,14 @@ const RoomBooking = ({ user, rooms, roomBookings, setRoomBookings }) => {
                         <div className="text-base font-bold text-slate-700">{new Date(b.startTime).toLocaleString('th-TH')}</div>
                         <div className="text-sm font-medium text-slate-400 mt-1">ถึง {new Date(b.endTime).toLocaleString('th-TH')}</div>
                       </td>
-                      <td className="p-6"><StatusBadge status={b.status} type="booking" /></td>
+                      <td className="p-6">
+                        <StatusBadge status={b.status} type="booking" />
+                        {b.rejectReason && (b.status === 'rejected' || b.status === 'cancelled') && (
+                          <div className="text-xs text-rose-600 bg-rose-50 border border-rose-100 px-2.5 py-1.5 rounded-lg mt-2 max-w-[200px] break-words">
+                            <span className="font-bold">หมายเหตุ:</span> {b.rejectReason}
+                          </div>
+                        )}
+                      </td>
                       <td className="p-6 text-center">
                         <div className="flex items-center justify-center gap-2">
                           <button onClick={(e) => { e.stopPropagation(); viewDetails(b); }} className="px-4 py-2 text-sm font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white rounded-xl transition-all shadow-sm">
@@ -1593,6 +1606,12 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
                         <span className="text-sm font-bold">ผู้โดยสาร: {selectedBooking.passengers} คน</span>
                       </div>
                     )}
+                    {selectedBooking.rejectReason && (selectedBooking.status === 'rejected' || selectedBooking.status === 'cancelled') && (
+                      <div className="mt-4 bg-rose-50 p-5 rounded-3xl border border-rose-100">
+                        <h4 className="text-xs font-bold text-rose-500 uppercase tracking-widest mb-2">หมายเหตุ / เหตุผลจากผู้ดูแลระบบ</h4>
+                        <p className="text-rose-700 font-medium text-sm whitespace-pre-line">{selectedBooking.rejectReason}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
                 
@@ -1736,7 +1755,14 @@ const CarBooking = ({ user, cars, carBookings, setCarBookings }) => {
                           <div className="text-base font-bold text-slate-700">{new Date(b.startTime).toLocaleString('th-TH')}</div>
                           <div className="text-sm font-medium text-slate-400 mt-1">ถึง {new Date(b.endTime).toLocaleString('th-TH')}</div>
                         </td>
-                        <td className="p-6"><StatusBadge status={b.status} type="booking" /></td>
+                        <td className="p-6">
+                          <StatusBadge status={b.status} type="booking" />
+                          {b.rejectReason && (b.status === 'rejected' || b.status === 'cancelled') && (
+                            <div className="text-xs text-rose-600 bg-rose-50 border border-rose-100 px-2.5 py-1.5 rounded-lg mt-2 max-w-[200px] break-words">
+                              <span className="font-bold">หมายเหตุ:</span> {b.rejectReason}
+                            </div>
+                          )}
+                        </td>
                         <td className="p-6 text-center">
                           <button onClick={(e) => { e.stopPropagation(); viewDetails(b); }} className="px-4 py-2 text-sm font-bold text-teal-600 bg-teal-50 hover:bg-teal-600 hover:text-white rounded-xl transition-all">ดูรายละเอียด</button>
                         </td>
@@ -2157,12 +2183,14 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
   const [tab, setTab] = useState(''); 
   const [filterStatus, setFilterStatus] = useState('pending');
   const [filterDate, setFilterDate] = useState('');
-  const [sortOrder, setSortOrder] = useState('desc');
+  const [sortOrder, setSortOrder] = useState('created_desc'); // event_asc, event_desc, created_asc, created_desc
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
   // Modal สำหรับจัดสรรรถตอนอนุมัติ
   const [carAssignModal, setCarAssignModal] = useState({ show: false, booking: null, selectedCarId: '' });
+  // Modal สำหรับกรอกเหตุผลตอนกดไม่อนุมัติ
+  const [rejectModal, setRejectModal] = useState({ show: false, booking: null, type: '', reason: '' });
 
   const allowedTabs = useMemo(() => {
     const tabs = [];
@@ -2182,11 +2210,26 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
     setCurrentPage(1);
   }, [tab, filterStatus, filterDate, sortOrder]);
 
-  const updateStatus = (list, setList, id, newStatus) => {
-    setList(list.map(item => item.id === id ? { ...item, status: newStatus } : item));
-    if (tab === 'rooms') syncToGoogleSheet('updateRoomStatus', { id, status: newStatus });
-    if (tab === 'cars') syncToGoogleSheet('updateCarStatus', { id, status: newStatus });
-    if (tab === 'foods') syncToGoogleSheet('updateFoodOrderStatus', { id, status: newStatus });
+  const updateStatus = (list, setList, id, newStatus, rejectReason = undefined) => {
+    setList(list.map(item => item.id === id ? { ...item, status: newStatus, ...(rejectReason !== undefined ? { rejectReason } : {}) } : item));
+    const payload = { id, status: newStatus };
+    if (rejectReason !== undefined) payload.rejectReason = rejectReason;
+    if (tab === 'rooms') syncToGoogleSheet('updateRoomStatus', payload);
+    if (tab === 'cars') syncToGoogleSheet('updateCarStatus', payload);
+    if (tab === 'foods') syncToGoogleSheet('updateFoodOrderStatus', payload);
+  };
+
+  const openRejectModal = (booking, type) => {
+    setRejectModal({ show: true, booking, type, reason: '' });
+  };
+
+  const handleConfirmReject = () => {
+    const { booking, type, reason } = rejectModal;
+    if (!booking) return;
+    if (type === 'rooms') updateStatus(roomBookings, setRoomBookings, booking.id, 'rejected', reason.trim());
+    if (type === 'cars') updateStatus(carBookings, setCarBookings, booking.id, 'rejected', reason.trim());
+    if (type === 'foods') updateStatus(foodOrders, setFoodOrders, booking.id, 'rejected', reason.trim());
+    setRejectModal({ show: false, booking: null, type: '', reason: '' });
   };
 
   // ตรวจสอบความพร้อมของรถและคนขับในช่วงเวลานั้น
@@ -2248,9 +2291,15 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
     }
     return true;
   }).sort((a, b) => {
-    const timeA = new Date(tab === 'foods' ? (a.deliveryTime || a.createdAt) : a.startTime).getTime();
-    const timeB = new Date(tab === 'foods' ? (b.deliveryTime || b.createdAt) : b.startTime).getTime();
-    return sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
+    const eventTimeA = new Date(tab === 'foods' ? (a.deliveryTime || a.createdAt) : a.startTime).getTime() || 0;
+    const eventTimeB = new Date(tab === 'foods' ? (b.deliveryTime || b.createdAt) : b.startTime).getTime() || 0;
+    const createdTimeA = new Date(a.createdAt || a.startTime).getTime() || 0;
+    const createdTimeB = new Date(b.createdAt || b.startTime).getTime() || 0;
+
+    if (sortOrder === 'event_asc') return eventTimeA - eventTimeB;
+    if (sortOrder === 'event_desc') return eventTimeB - eventTimeA;
+    if (sortOrder === 'created_asc') return createdTimeA - createdTimeB;
+    return createdTimeB - createdTimeA; // created_desc
   });
 
   const totalItems = filteredList.length;
@@ -2302,17 +2351,20 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
                onChange={e => setFilterDate(e.target.value)} 
                className="p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-sm text-slate-700"
              />
-             <button 
-               onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-               className="flex items-center justify-center gap-2 p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+             <select 
+               value={sortOrder} 
+               onChange={e => setSortOrder(e.target.value)}
+               className="p-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm text-slate-700"
              >
-               <ArrowUpDown size={16} /> 
-               เรียง: {sortOrder === 'desc' ? 'ใหม่ไปเก่า' : 'เก่าไปใหม่'}
-             </button>
+               <option value="created_desc">เรียง: จองล่าสุดขึ้นก่อน</option>
+               <option value="created_asc">เรียง: จองก่อนขึ้นก่อน</option>
+               <option value="event_asc">เรียง: วันใช้งานใกล้ถึงก่อน</option>
+               <option value="event_desc">เรียง: วันใช้งานไกลสุดก่อน</option>
+             </select>
           </div>
-          {(filterDate || filterStatus !== 'pending' || sortOrder !== 'desc') && (
+          {(filterDate || filterStatus !== 'pending' || sortOrder !== 'created_desc') && (
              <div className="flex justify-end">
-               <button onClick={() => { setFilterDate(''); setFilterStatus('pending'); setSortOrder('desc'); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">รีเซ็ตตัวกรอง (กลับไปดูรออนุมัติ)</button>
+               <button onClick={() => { setFilterDate(''); setFilterStatus('pending'); setSortOrder('created_desc'); }} className="text-sm font-bold text-rose-500 hover:text-rose-700 px-3 whitespace-nowrap">รีเซ็ตตัวกรอง (กลับไปดูรออนุมัติ)</button>
              </div>
           )}
         </div>
@@ -2356,11 +2408,16 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
                       {b.status === 'pending' ? (
                         <div className="flex justify-center gap-3">
                           <button onClick={() => updateStatus(roomBookings, setRoomBookings, b.id, 'approved')} className="px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl font-bold hover:bg-emerald-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><Check size={18}/> อนุมัติ</button>
-                          <button onClick={() => updateStatus(roomBookings, setRoomBookings, b.id, 'rejected')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ไม่อนุมัติ</button>
+                          <button onClick={() => openRejectModal(b, 'rooms')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ไม่อนุมัติ</button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <StatusBadge status={b.status} type="booking" />
+                          {b.rejectReason && (b.status === 'rejected' || b.status === 'cancelled') && (
+                            <span className="text-[11px] text-rose-600 bg-rose-50 px-2 py-1 rounded-lg max-w-[180px] break-words border border-rose-100">
+                              {b.rejectReason}
+                            </span>
+                          )}
                           {b.status === 'approved' && (
                             <button onClick={() => updateStatus(roomBookings, setRoomBookings, b.id, 'cancelled')} className="px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-600 hover:text-white transition-all flex items-center gap-1 shadow-sm">
                               <XCircle size={14} /> ยกเลิกการจอง
@@ -2419,11 +2476,16 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
                       {b.status === 'pending' ? (
                         <div className="flex justify-center gap-3">
                           <button onClick={() => openCarAssignModal(b)} className="px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl font-bold hover:bg-emerald-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><Check size={18}/> อนุมัติ</button>
-                          <button onClick={() => updateStatus(carBookings, setCarBookings, b.id, 'rejected')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ไม่อนุมัติ</button>
+                          <button onClick={() => openRejectModal(b, 'cars')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ไม่อนุมัติ</button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <StatusBadge status={b.status} type="booking" />
+                          {b.rejectReason && (b.status === 'rejected' || b.status === 'cancelled') && (
+                            <span className="text-[11px] text-rose-600 bg-rose-50 px-2 py-1 rounded-lg max-w-[180px] break-words border border-rose-100">
+                              {b.rejectReason}
+                            </span>
+                          )}
                           {b.status === 'approved' && (
                             <button onClick={() => updateStatus(carBookings, setCarBookings, b.id, 'cancelled')} className="px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-600 hover:text-white transition-all flex items-center gap-1 shadow-sm">
                               <XCircle size={14} /> ยกเลิกการจอง
@@ -2475,11 +2537,16 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
                       {b.status === 'pending' ? (
                         <div className="flex justify-center gap-3">
                           <button onClick={() => updateStatus(foodOrders, setFoodOrders, b.id, 'approved')} className="px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl font-bold hover:bg-emerald-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><Check size={18}/> รับออเดอร์</button>
-                          <button onClick={() => updateStatus(foodOrders, setFoodOrders, b.id, 'rejected')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ยกเลิก</button>
+                          <button onClick={() => openRejectModal(b, 'foods')} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-sm flex items-center gap-2"><X size={18}/> ยกเลิก</button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <StatusBadge status={b.status} type="order" />
+                          {b.rejectReason && (b.status === 'rejected' || b.status === 'cancelled') && (
+                            <span className="text-[11px] text-rose-600 bg-rose-50 px-2 py-1 rounded-lg max-w-[180px] break-words border border-rose-100">
+                              {b.rejectReason}
+                            </span>
+                          )}
                           {b.status === 'approved' && (
                             <button onClick={() => updateStatus(foodOrders, setFoodOrders, b.id, 'cancelled')} className="px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-600 hover:text-white transition-all flex items-center gap-1 shadow-sm">
                               <XCircle size={14} /> ยกเลิกออเดอร์
@@ -2546,6 +2613,52 @@ const Approvals = ({ user, roomBookings, setRoomBookings, carBookings, setCarBoo
               </button>
               <button 
                 onClick={() => setCarAssignModal({ show: false, booking: null, selectedCarId: '' })}
+                className="px-6 py-3.5 bg-slate-100 text-slate-700 rounded-2xl font-bold hover:bg-slate-200 transition-all"
+              >
+                ยกเลิก
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal กรอกเหตุผล/หมายเหตุเมื่อกดไม่อนุมัติ */}
+      {rejectModal.show && rejectModal.booking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-[2rem] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-rose-600">
+                <XCircle size={22} />
+                <h3 className="text-xl font-black text-slate-800">ระบุเหตุผลที่ไม่อนุมัติ</h3>
+              </div>
+              <button onClick={() => setRejectModal({ show: false, booking: null, type: '', reason: '' })} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X size={20}/></button>
+            </div>
+            
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-4 text-sm">
+              <p className="text-slate-500">รายการ: <span className="font-bold text-slate-800">{rejectModal.booking.title || `ออเดอร์ของ ${rejectModal.booking.requesterName}`}</span></p>
+              <p className="text-slate-500 mt-1">ผู้ขอใช้: <span className="font-bold text-slate-700">{rejectModal.booking.requesterName}</span></p>
+            </div>
+
+            <div className="space-y-2 mb-6">
+              <label className="block text-sm font-bold text-slate-700">หมายเหตุ / เหตุผลแจ้งกลับผู้จอง</label>
+              <textarea
+                rows="3"
+                value={rejectModal.reason}
+                onChange={e => setRejectModal({ ...rejectModal, reason: e.target.value })}
+                placeholder="เช่น ไม่มีรถว่างในวันที่จอง สอบถามเพิ่มเติมติดต่อ 08X-XXX-XXXX"
+                className="w-full p-4 bg-white border-2 border-rose-100 rounded-2xl outline-none focus:border-rose-400 font-medium text-slate-800 text-sm resize-none"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button 
+                onClick={handleConfirmReject}
+                className="flex-1 bg-rose-600 text-white py-3.5 rounded-2xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-200"
+              >
+                ยืนยันไม่อนุมัติ
+              </button>
+              <button 
+                onClick={() => setRejectModal({ show: false, booking: null, type: '', reason: '' })}
                 className="px-6 py-3.5 bg-slate-100 text-slate-700 rounded-2xl font-bold hover:bg-slate-200 transition-all"
               >
                 ยกเลิก
